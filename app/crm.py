@@ -213,14 +213,16 @@ class CrmClient:
         return data
 
     async def post_handoff(self, conversation_id: str, reason: str | None = None) -> None:
-        resp = await self._request(
-            "POST",
-            "/api/bot/handoff",
-            json={
-                "conversationId": conversation_id,
-                "reason": canonical_handoff_reason(reason),
-            },
-        )
+        body = {
+            "conversationId": conversation_id,
+            "reason": canonical_handoff_reason(reason),
+        }
+        # El catálogo aplana "pide descuento" a "modelo": las palabras del
+        # agente van aparte, para el aviso que lee el asesor.
+        detalle = (reason or "").strip()
+        if detalle and detalle.lower() not in HANDOFF_REASONS | {"lead_request"}:
+            body["detail"] = detalle[:200]
+        resp = await self._request("POST", "/api/bot/handoff", json=body)
         if resp.status_code != 200:
             raise CrmError(f"handoff devolvió {resp.status_code}")
 

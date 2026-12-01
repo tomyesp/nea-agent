@@ -38,4 +38,15 @@ async def test_post_handoff_manda_el_reason_normalizado(respx_mock):
     await crm.post_handoff("cv_1", "pidió humano")
     await crm.aclose()
     body = json.loads(route.calls[0].request.content)
-    assert body == {"conversationId": "cv_1", "reason": "cliente"}
+    assert body == {"conversationId": "cv_1", "reason": "cliente", "detail": "pidió humano"}
+
+
+async def test_un_motivo_del_catalogo_no_lleva_detalle(respx_mock):
+    route = respx_mock.post(f"{CRM_URL}/api/bot/handoff").mock(
+        return_value=httpx.Response(200, json={"ok": True})
+    )
+    crm = CrmClient(CRM_URL, "k")
+    await crm.post_handoff("cv_1", "error")
+    await crm.post_handoff("cv_1", "lead_request")
+    await crm.aclose()
+    assert all("detail" not in json.loads(c.request.content) for c in route.calls)
